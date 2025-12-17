@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>เว็ปไซต์วาดรูปสายดาร์ก</title>
+
+<style>
+  body{ background:#111;color:#eee;font-family:sans-serif;padding:20px; }
+  h2{ color:#fff; }
+  button{ padding:10px 15px;margin:5px;border-radius:8px;border:none;cursor:pointer;font-size:15px;}
+  #pickBtn{ background:#0066ff;color:#fff;}
+  #uploadBtn{ background:#ffaa00;color:#000;}
+  #clearLSBtn{ background:#cc0000;color:#fff;}
+  #adminBtn{ background:#00aa55;color:#fff;}
+
+  .file-block{
+    background:#222;padding:10px;border-radius:10px;margin:10px 0;
+    display:flex;align-items:center;gap:15px;
+  }
+  .thumb{
+    width:80px;height:80px;object-fit:cover;border-radius:8px;border:2px solid #444;
+  }
+  .delBtn{
+    background:red;color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<h2>📁 จัดการไฟล์ + อัปโหลด + ติดต่อแอดมิน</h2>
+
+<input id="fileInput" type="file" accept="image/*" hidden multiple>
+
+<button id="pickBtn">เลือกไฟล์</button>
+<button id="uploadBtn">ส่งขึ้น Server</button>
+<button id="clearLSBtn">ลบข้อมูล LocalStorage</button>
+<button id="adminBtn">ติดต่อแอดมิน</button>
+
+<div id="preview"></div>
+
+<script>
+let filesData = [];   // เก็บไฟล์จริง (Blob)
+
+// โหลดไฟล์จาก LocalStorage
+window.onload = () => {
+  const saved = JSON.parse(localStorage.getItem("filesName")) || [];
+  filesData = [];
+  saved.forEach(name => filesData.push({ name, url: null }));
+  showFiles();
+};
+
+// ปุ่มเลือกไฟล์
+document.getElementById("pickBtn").onclick = () => document.getElementById("fileInput").click();
+
+// เมื่อเลือกไฟล์
+document.getElementById("fileInput").onchange = () => {
+  const files = Array.from(document.getElementById("fileInput").files);
+  files.forEach(file => {
+    filesData.push(file);
+  });
+  saveLocal();
+  showFiles();
+};
+
+// แสดงผลรูป
+function showFiles(){
+  const box = document.getElementById("preview");
+  box.innerHTML = "";
+  if(filesData.length === 0){
+    box.innerHTML = "<div>ยังไม่มีไฟล์ในระบบ</div>";
+    return;
+  }
+  filesData.forEach((file, idx)=>{
+    const url = file instanceof File ? URL.createObjectURL(file) : "";
+    const div = document.createElement("div");
+    div.className = "file-block";
+    div.innerHTML = `
+      <img src="${url}" class="thumb">
+      <div>${file.name}</div>
+      <button class="delBtn" onclick="delFile(${idx})">ลบ</button>
+    `;
+    box.appendChild(div);
+  });
+}
+
+// ลบไฟล์
+function delFile(i){
+  if(confirm("ลบไฟล์นี้ใช่ไหม?")){
+    filesData.splice(i,1);
+    saveLocal();
+    showFiles();
+  }
+}
+
+// บันทึกชื่อไฟล์ใน LocalStorage
+function saveLocal(){
+  const names = filesData.map(f => f.name);
+  localStorage.setItem("filesName", JSON.stringify(names));
+}
+
+// ส่งขึ้น server (ยังจำลอง)
+document.getElementById("uploadBtn").onclick = async ()=>{
+  if(filesData.length === 0) return alert("ไม่มีไฟล์ครับ!");
+
+  const formData = new FormData();
+  filesData.forEach((file,i)=> formData.append("file"+i, file));
+
+  try{
+    await fetch("/upload",{ method:"POST", body: formData });
+    alert("ส่งขึ้น Server แล้ว (ต้องมี backend จริง)");
+  }catch{
+    alert("Error: ยังไม่มี backend รับครับ");
+  }
+};
+
+// ติดต่อแอดมิน Facebook
+document.getElementById("adminBtn").onclick = ()=>{
+  window.open("https://www.facebook.com/photo/?fbid=2402512003525439&set=a.2402512033525436","_blank");
+};
+
+// ล้าง LocalStorage
+document.getElementById("clearLSBtn").onclick = ()=>{
+  if(confirm("ลบข้อมูลทั้งหมด?")){
+    localStorage.removeItem("filesName");
+    filesData = [];
+    showFiles();
+  }
+};
+</script>
+
+</body>
+</html>
